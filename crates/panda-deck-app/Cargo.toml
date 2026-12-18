@@ -1,0 +1,25 @@
+[package]
+name = "panda-deck-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "panda-deck"
+path = "src/main.rs"
+
+[dependencies]
+panda-deck-hid = { workspace = true }
+panda-deck-core = { workspace = true }
+panda-deck-linux = { workspace = true }
+panda-deck-sdk = { workspace = true }
+eframe = { workspace = true }
+egui = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.14"
