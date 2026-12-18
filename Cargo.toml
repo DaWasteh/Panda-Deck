@@ -3,15 +3,17 @@ resolver = "2"
 members = [
     "crates/panda-deck-hid",
     "crates/panda-deck-core",
+    "crates/panda-deck-linux",
 ]
 
 [workspace.package]
-version = "0.0.2"
+version = "0.0.3"
 edition = "2021"
 license = "MIT"
 
 [workspace.dependencies]
 panda-deck-hid = { path = "crates/panda-deck-hid" }
+panda-deck-core = { path = "crates/panda-deck-core" }
 hidapi = { version = "2.6", default-features = false, features = ["linux-static-hidraw"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
 ab_glyph = "0.2"
@@ -21,3 +23,7 @@ thiserror = "2.0"
 uuid = { version = "1.11", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 regex = "1.11"
+libc = "0.2"
+libpulse-binding = "2.28"
+libpulse-simple-binding = "2.28"
+symphonia = { version = "0.5", features = ["mp3", "pcm", "wav", "ogg", "flac"] }

@@ -1,0 +1,20 @@
+[package]
+name = "panda-deck-linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+panda-deck-hid = { workspace = true }
+panda-deck-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+libc = { workspace = true }
+libpulse-binding = { workspace = true }
+libpulse-simple-binding = { workspace = true }
+symphonia = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.14"
