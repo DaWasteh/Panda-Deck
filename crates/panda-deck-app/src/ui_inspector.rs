@@ -360,7 +360,10 @@ fn render_key_inspector(
 
             ui.label("Audio File Path (WAV/MP3/OGG/FLAC):");
             ui.horizontal(|ui| {
-                if ui.text_edit_singleline(path).changed() {
+                if ui
+                    .add(egui::TextEdit::singleline(path).desired_width(195.0))
+                    .changed()
+                {
                     if !path.is_empty() {
                         *preset = None;
                     }

@@ -64,7 +64,8 @@ pub struct PandaDeckRuntime {
 impl PandaDeckRuntime {
     pub fn initialize(mode: HardwareConnectionMode) -> Self {
         let config_dir = resolve_config_dir();
-        let config = load_or_init_config(&config_dir).unwrap_or_else(|_| {
+        let config = load_or_init_config(&config_dir).unwrap_or_else(|e| {
+            eprintln!("Warning: failed to load config in {}: {e}", config_dir.display());
             panda_deck_core::create_default_config()
         });
 

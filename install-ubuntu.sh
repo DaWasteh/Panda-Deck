@@ -64,5 +64,11 @@ else
 fi
 
 echo ""
+echo "Optional X11 runtime note:"
+if ! ldconfig -p 2>/dev/null | grep -q 'libxkbcommon-x11\.so'; then
+  echo "  Wayland sessions work out of the box. For pure X11 sessions, install:"
+  echo "  sudo apt-get install libxkbcommon-x11-0"
+fi
+echo ""
 echo "Done! Launch with: $INSTALL_BIN_DIR/panda-deck"
 echo "Or run hardware check: $INSTALL_BIN_DIR/panda-deck devices"
