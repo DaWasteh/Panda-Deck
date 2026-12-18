@@ -35,7 +35,7 @@ libpulse-simple-binding = "2.28"
 symphonia = { version = "0.5", features = ["mp3", "pcm", "wav", "ogg", "flac"] }
 tungstenite = "0.26"
 sha2 = "0.10"
-base64 = "0.22"
+base64 = "0.23"
 zbus = "5"
 ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
 eframe = { version = "0.31", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
