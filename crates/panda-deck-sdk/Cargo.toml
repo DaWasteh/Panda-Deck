@@ -1,0 +1,19 @@
+[package]
+name = "panda-deck-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+panda-deck-hid = { workspace = true }
+panda-deck-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tungstenite = { workspace = true }
+base64 = { workspace = true }
+image = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.14"

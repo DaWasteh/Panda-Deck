@@ -15,6 +15,11 @@ libc = { workspace = true }
 libpulse-binding = { workspace = true }
 libpulse-simple-binding = { workspace = true }
 symphonia = { workspace = true }
+tungstenite = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+zbus = { workspace = true }
+ureq = { workspace = true }
 
 [dev-dependencies]
 tempfile = "3.14"
