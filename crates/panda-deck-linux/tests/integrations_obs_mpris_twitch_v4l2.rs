@@ -12,7 +12,7 @@ use panda_deck_linux::{
 };
 use serde_json::{json, Value};
 use tungstenite::{accept, Message};
-use zbus::zvariant::Value as ZValue;
+use zbus::{OwnedVariant, Variant as ZValue};
 
 #[test]
 fn test_obs_ws_v5_auth_scenes_and_mixer() {
@@ -198,7 +198,7 @@ impl MockMprisPlayer {
     }
 
     #[zbus(property)]
-    fn metadata(&self) -> HashMap<String, zbus::zvariant::OwnedValue> {
+    fn metadata(&self) -> HashMap<String, OwnedVariant> {
         let mut map = HashMap::new();
         map.insert(
             "xesam:title".to_string(),
@@ -214,24 +214,26 @@ impl MockMprisPlayer {
 
 #[test]
 fn test_live_wsl_dbus_mpris2_controller() {
-    let Ok(conn) = zbus::blocking::Connection::session() else {
+    let Some(_conn) = zbus::block_on(async {
+        let conn = zbus::Connection::session().await.ok()?;
+        let player = MockMprisPlayer {
+            playback_status: "Paused".to_string(),
+            shuffle: false,
+            loop_status: "None".to_string(),
+            volume: 0.50,
+        };
+        let bus_name = "org.mpris.MediaPlayer2.pandadecktest";
+        conn.object_server()
+            .at("/org/mpris/MediaPlayer2", player)
+            .await
+            .ok()?;
+        conn.request_name(bus_name).await.ok()?;
+        Some(conn)
+    }) else {
         println!("No session D-Bus available; skipping live MPRIS test");
         return;
     };
-
-    let player = MockMprisPlayer {
-        playback_status: "Paused".to_string(),
-        shuffle: false,
-        loop_status: "None".to_string(),
-        volume: 0.50,
-    };
     let bus_name = "org.mpris.MediaPlayer2.pandadecktest";
-    if conn.object_server().at("/org/mpris/MediaPlayer2", player).is_err() {
-        return;
-    }
-    if conn.request_name(bus_name).is_err() {
-        return;
-    }
 
     let ctrl = MprisController::new("pandadecktest");
     let players = ctrl.list_players();

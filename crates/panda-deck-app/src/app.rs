@@ -233,53 +233,54 @@ impl PandaDeckEframeApp {
 }
 
 impl eframe::App for PandaDeckEframeApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.process_ui_script(ctx);
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.process_ui_script(&ctx);
         self.rt.step_runtime();
-        self.textures.sync_from_runtime(ctx, &self.rt);
+        self.textures.sync_from_runtime(&ctx, &self.rt);
 
-        let pal = apply_panda_theme(ctx, self.rt.config.theme_dark);
+        let pal = apply_panda_theme(&ctx, self.rt.config.theme_dark);
 
         // Top Bar
-        egui::TopBottomPanel::top("top_bar")
+        egui::Panel::top("top_bar")
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
                     .inner_margin(egui::Margin::symmetric(12, 8))
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 self.render_top_toolbar(ui, &pal);
             });
 
         // Bottom Telemetry Drawer
-        egui::TopBottomPanel::bottom("bottom_drawer")
+        egui::Panel::bottom("bottom_drawer")
             .resizable(true)
-            .default_height(150.0)
-            .min_height(96.0)
+            .default_size(150.0)
+            .min_size(96.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
                     .inner_margin(egui::Margin::symmetric(12, 8))
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 render_bottom_drawer(ui, &pal, &mut self.rt, &mut self.bottom_tab, &mut self.file_picker);
             });
 
         // Left Action Library (bounded max width so center hardware chassis is never squeezed)
-        egui::SidePanel::left("left_library")
+        egui::Panel::left("left_library")
             .resizable(true)
-            .default_width(255.0)
-            .min_width(225.0)
-            .max_width(300.0)
+            .default_size(255.0)
+            .min_size(225.0)
+            .max_size(300.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
                     .inner_margin(egui::Margin::same(10))
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.set_max_width(280.0);
                 render_left_action_library(
                     ui,
@@ -292,18 +293,18 @@ impl eframe::App for PandaDeckEframeApp {
             });
 
         // Right Slot Property Inspector
-        egui::SidePanel::right("right_inspector")
+        egui::Panel::right("right_inspector")
             .resizable(true)
-            .default_width(300.0)
-            .min_width(265.0)
-            .max_width(340.0)
+            .default_size(300.0)
+            .min_size(265.0)
+            .max_size(340.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
                     .inner_margin(egui::Margin::same(10))
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.set_max_width(320.0);
                 render_right_inspector(ui, &pal, &mut self.rt, self.selected, &mut self.file_picker);
             });
@@ -315,7 +316,7 @@ impl eframe::App for PandaDeckEframeApp {
                     .fill(pal.bg_canvas)
                     .inner_margin(egui::Margin::same(14)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
                     render_hardware_center_panel(
                         ui,
@@ -332,18 +333,18 @@ impl eframe::App for PandaDeckEframeApp {
 
         // Optional forced popup overlay for deterministic UI dropdown testing or profile menu
         if self.force_profile_popup {
-            render_profile_dropdown_overlay(ctx, &pal, &mut self.rt, &mut self.force_profile_popup);
+            render_profile_dropdown_overlay(&ctx, &pal, &mut self.rt, &mut self.force_profile_popup);
         }
 
         // Modals
         if self.show_diagnostics_modal {
-            self.render_diagnostics_modal(ctx, &pal);
+            self.render_diagnostics_modal(&ctx, &pal);
         }
         if self.show_settings_modal {
-            self.render_settings_modal(ctx, &pal);
+            self.render_settings_modal(&ctx, &pal);
         }
         if self.file_picker.open {
-            self.render_file_picker_modal(ctx, &pal);
+            self.render_file_picker_modal(&ctx, &pal);
         }
 
         ctx.request_repaint_after(Duration::from_millis(50));
@@ -457,7 +458,7 @@ impl PandaDeckEframeApp {
                 let theme_lbl = if self.rt.config.theme_dark {
                     "☀ Light"
                 } else {
-                    "🌙 Dark"
+                    "☾ Dark"
                 };
                 if ui.button(theme_lbl).clicked() {
                     self.rt.config.theme_dark = !self.rt.config.theme_dark;
@@ -748,7 +749,7 @@ fn render_profile_dropdown_overlay(
     rt: &mut PandaDeckRuntime,
     open: &mut bool,
 ) {
-    egui::Area::new(egui::Id::new("profile_dropdown_overlay"))
+    egui::Area::new(egui::Id::unique("profile_dropdown_overlay"))
         .order(egui::Order::Foreground)
         .fixed_pos(egui::pos2(360.0, 44.0))
         .show(ctx, |ui| {

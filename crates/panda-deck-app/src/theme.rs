@@ -1,4 +1,23 @@
-use egui::{Color32, CornerRadius, FontId, Margin, Shadow, Stroke, Style, TextStyle, Visuals};
+use std::sync::Arc;
+
+use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow, Stroke, Style, TextStyle, Visuals};
+use panda_deck_hid::DEJAVU_SANS_FONT_BYTES;
+
+/// Installs the bundled DejaVu Sans font as a symbol/Unicode fallback for egui 0.38+.
+pub fn install_panda_fonts(ctx: &egui::Context) {
+    let mut fonts = FontDefinitions::default();
+    fonts.font_data.insert(
+        "dejavu_sans_fallback".to_owned(),
+        Arc::new(FontData::from_static(DEJAVU_SANS_FONT_BYTES)),
+    );
+    if let Some(prop) = fonts.families.get_mut(&FontFamily::Proportional) {
+        prop.push("dejavu_sans_fallback".to_owned());
+    }
+    if let Some(mono) = fonts.families.get_mut(&FontFamily::Monospace) {
+        mono.push("dejavu_sans_fallback".to_owned());
+    }
+    ctx.set_fonts(fonts);
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct PandaPalette {
@@ -127,7 +146,12 @@ pub fn apply_panda_theme(ctx: &egui::Context, dark: bool) -> PandaPalette {
     vis.selection.stroke = Stroke::new(1.0_f32, pal.text_primary);
 
     style.visuals = vis;
-    ctx.set_style(style);
+    ctx.set_theme(if dark {
+        egui::ThemePreference::Dark
+    } else {
+        egui::ThemePreference::Light
+    });
+    ctx.set_global_style(style);
     pal
 }
 

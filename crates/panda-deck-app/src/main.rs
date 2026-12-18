@@ -3,6 +3,7 @@ use std::path::Path;
 
 use panda_deck_app::app::{load_ui_script, PandaDeckEframeApp};
 use panda_deck_app::runtime::{run_daemon_loop, HardwareConnectionMode};
+use panda_deck_app::theme::install_panda_fonts;
 use panda_deck_core::{import_sd_profile, load_or_init_config, resolve_config_dir, save_config};
 use panda_deck_linux::{scan_linux_hardware_topology, MprisController, PulseMixer};
 
@@ -73,7 +74,10 @@ fn main() {
     if let Err(err) = eframe::run_native(
         "Panda Deck",
         native_options,
-        Box::new(move |_cc| Ok(Box::new(PandaDeckEframeApp::new(mode, script)))),
+        Box::new(move |cc| {
+            install_panda_fonts(&cc.egui_ctx);
+            Ok(Box::new(PandaDeckEframeApp::new(mode, script)))
+        }),
     ) {
         eprintln!("Failed to launch Panda Deck GUI: {err}");
         std::process::exit(1);

@@ -373,7 +373,7 @@ pub fn render_hardware_center_panel(
                                     }
                                 }
                                 if knob_resp.hovered() {
-                                    let scroll_y = ui.input(|i| i.raw_scroll_delta.y);
+                                    let scroll_y = ui.input(|i| i.smooth_scroll_delta.y);
                                     if scroll_y.abs() > 1.0 {
                                         let ticks = if scroll_y > 0.0 { 1 } else { -1 };
                                         textures.dial_angles[dial_idx] += ticks as f32 * 0.35;
@@ -449,7 +449,7 @@ fn render_key_context_menu(
 ) {
     if ui.button("Trigger Key Action").clicked() {
         *pending_ev = Some(HardwareEvent::KeyDown(key_idx as u8));
-        ui.close_menu();
+        ui.close();
     }
     if ui.button("Copy Slot").clicked() {
         if let Some(p) = rt.config.active_profile() {
@@ -459,7 +459,7 @@ fn render_key_context_menu(
                 }
             }
         }
-        ui.close_menu();
+        ui.close();
     }
     if let Some(ref json) = copied_key_json {
         if ui.button("Paste Slot").clicked() {
@@ -474,7 +474,7 @@ fn render_key_context_menu(
                 rt.navigator.mark_dirty();
                 rt.save_config_now();
             }
-            ui.close_menu();
+            ui.close();
         }
     }
     if ui.button("Clear Slot").clicked() {
@@ -486,6 +486,6 @@ fn render_key_context_menu(
         }
         rt.navigator.mark_dirty();
         rt.save_config_now();
-        ui.close_menu();
+        ui.close();
     }
 }

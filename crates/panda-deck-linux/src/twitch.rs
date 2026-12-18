@@ -47,13 +47,13 @@ impl TwitchClient {
             self.creds.api_base_url.trim_end_matches('/'),
             self.creds.broadcaster_id
         );
-        let resp = ureq::post(&url)
-            .set("Client-Id", &self.creds.client_id)
-            .set("Authorization", &format!("Bearer {}", self.creds.oauth_token))
-            .send_string("")
+        let mut resp = ureq::post(&url)
+            .header("Client-Id", &self.creds.client_id)
+            .header("Authorization", &format!("Bearer {}", self.creds.oauth_token))
+            .send_empty()
             .map_err(|e| format!("Twitch Create Clip failed: {e}"))?;
 
-        let body: serde_json::Value = resp.into_json().map_err(|e| e.to_string())?;
+        let body: serde_json::Value = resp.body_mut().read_json().map_err(|e| e.to_string())?;
         let first = body
             .get("data")
             .and_then(|d| d.as_array())
@@ -81,8 +81,8 @@ impl TwitchClient {
             "description": description
         });
         ureq::post(&url)
-            .set("Client-Id", &self.creds.client_id)
-            .set("Authorization", &format!("Bearer {}", self.creds.oauth_token))
+            .header("Client-Id", &self.creds.client_id)
+            .header("Authorization", &format!("Bearer {}", self.creds.oauth_token))
             .send_json(payload)
             .map_err(|e| format!("Twitch Marker failed: {e}"))?;
         Ok("Twitch stream marker added".to_string())
@@ -97,8 +97,8 @@ impl TwitchClient {
             self.creds.broadcaster_id
         );
         ureq::post(&url)
-            .set("Client-Id", &self.creds.client_id)
-            .set("Authorization", &format!("Bearer {}", self.creds.oauth_token))
+            .header("Client-Id", &self.creds.client_id)
+            .header("Authorization", &format!("Bearer {}", self.creds.oauth_token))
             .send_json(json!({ "message": message, "color": "primary" }))
             .map_err(|e| format!("Twitch Announcement failed: {e}"))?;
         Ok("Twitch announcement sent".to_string())
@@ -111,12 +111,12 @@ impl TwitchClient {
             self.creds.api_base_url.trim_end_matches('/'),
             self.creds.broadcaster_id
         );
-        let resp = ureq::get(&url)
-            .set("Client-Id", &self.creds.client_id)
-            .set("Authorization", &format!("Bearer {}", self.creds.oauth_token))
+        let mut resp = ureq::get(&url)
+            .header("Client-Id", &self.creds.client_id)
+            .header("Authorization", &format!("Bearer {}", self.creds.oauth_token))
             .call()
             .map_err(|e| format!("Twitch Streams failed: {e}"))?;
-        let body: serde_json::Value = resp.into_json().map_err(|e| e.to_string())?;
+        let body: serde_json::Value = resp.body_mut().read_json().map_err(|e| e.to_string())?;
         let viewers = body
             .get("data")
             .and_then(|d| d.as_array())

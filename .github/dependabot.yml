@@ -6,6 +6,13 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
     groups:
+      egui-stack:
+        patterns:
+          - "eframe"
+          - "egui*"
+      libpulse-stack:
+        patterns:
+          - "libpulse*"
       cargo-minor-patch:
         update-types:
           - "minor"

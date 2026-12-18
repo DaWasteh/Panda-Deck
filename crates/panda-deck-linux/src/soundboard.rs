@@ -10,12 +10,12 @@ use libpulse_binding::sample::{Format, Spec};
 use libpulse_binding::stream::Direction;
 use libpulse_simple_binding::Simple;
 use panda_deck_core::SoundboardMode;
-use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::DecoderOptions;
-use symphonia::core::formats::FormatOptions;
+use symphonia::core::codecs::audio::AudioDecoderOptions;
+use symphonia::core::codecs::CodecParameters;
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 use uuid::Uuid;
 
 const SAMPLE_RATE: u32 = 44_100;
@@ -216,59 +216,48 @@ pub fn decode_audio_file_stereo_44k(path: &Path) -> Result<Vec<f32>, String> {
         hint.with_extension(ext);
     }
 
-    let probed = symphonia::default::get_probe()
-        .format(
+    let mut format = symphonia::default::get_probe()
+        .probe(
             &hint,
             mss,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )
         .map_err(|e| format!("probe {}: {e}", path.display()))?;
 
-    let mut format = probed.format;
     let track = format
-        .default_track()
+        .default_track(TrackType::Audio)
         .ok_or_else(|| "no audio track found".to_string())?;
     let track_id = track.id;
-    let codec_params = track.codec_params.clone();
-    let src_rate = codec_params.sample_rate.unwrap_or(SAMPLE_RATE);
-    let src_channels = codec_params.channels.map(|c| c.count()).unwrap_or(2);
+    let Some(CodecParameters::Audio(audio_params)) = track.codec_params.clone() else {
+        return Err("no audio codec parameters found".to_string());
+    };
+    let src_rate = audio_params.sample_rate.unwrap_or(SAMPLE_RATE);
 
     let mut decoder = symphonia::default::get_codecs()
-        .make(&codec_params, &DecoderOptions::default())
+        .make_audio_decoder(&audio_params, &AudioDecoderOptions::default())
         .map_err(|e| format!("decoder init failed: {e}"))?;
 
     let mut stereo_raw: Vec<f32> = Vec::new();
+    let mut packet_samples: Vec<f32> = Vec::new();
 
-    loop {
-        let packet = match format.next_packet() {
-            Ok(p) => p,
-            Err(symphonia::core::errors::Error::IoError(err))
-                if err.kind() == std::io::ErrorKind::UnexpectedEof =>
-            {
-                break;
-            }
-            Err(_) => break,
-        };
-        if packet.track_id() != track_id {
+    while let Ok(Some(packet)) = format.next_packet() {
+        if packet.track_id != track_id {
             continue;
         }
         let decoded = match decoder.decode(&packet) {
             Ok(d) => d,
             Err(_) => continue,
         };
-        let spec = *decoded.spec();
-        let ch_count = spec.channels.count().max(1);
-        let mut sbuf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
-        sbuf.copy_interleaved_ref(decoded);
-        let samples = sbuf.samples();
-        for frame in samples.chunks(ch_count) {
+        let ch_count = decoded.spec().channels().count().max(1);
+        packet_samples.clear();
+        decoded.copy_to_vec_interleaved(&mut packet_samples);
+        for frame in packet_samples.chunks(ch_count) {
             let l = frame[0];
             let r = if ch_count > 1 { frame[1] } else { frame[0] };
             stereo_raw.push(l);
             stereo_raw.push(r);
         }
-        let _ = src_channels;
     }
 
     if src_rate == SAMPLE_RATE || stereo_raw.is_empty() {

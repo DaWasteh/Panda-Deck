@@ -11,7 +11,7 @@ use crate::protocol::{
     STRIP_WIDTH_PX, STRIP_ZONE_WIDTH_PX,
 };
 
-const FONT_REGULAR_BYTES: &[u8] = include_bytes!("../../../assets/fonts/DejaVuSans.ttf");
+pub const FONT_REGULAR_BYTES: &[u8] = include_bytes!("../../../assets/fonts/DejaVuSans.ttf");
 const FONT_BOLD_BYTES: &[u8] = include_bytes!("../../../assets/fonts/DejaVuSans-Bold.ttf");
 
 /// Vector icon glyphs rendered cleanly onto the 120x120 keys and 800x100 touch strip.
