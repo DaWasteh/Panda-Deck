@@ -33,7 +33,7 @@ libc = "0.2"
 libpulse-binding = "2.28"
 libpulse-simple-binding = "2.28"
 symphonia = { version = "0.5", features = ["mp3", "pcm", "wav", "ogg", "flac"] }
-tungstenite = "0.26"
+tungstenite = "0.30"
 sha2 = "0.10"
 base64 = "0.22"
 zbus = "5"
