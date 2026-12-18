@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  metadata:
+    name: Metadata & Version Sync
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verify LICENSE, Cargo.lock, CHANGELOG, and README links
+        run: |
+          set -euo pipefail
+          test -s LICENSE
+          test -s assets/fonts/LICENSE-DejaVu.txt
+          test -s Cargo.lock
+          test -s CHANGELOG.md
+          python3 - <<'PY'
+          import pathlib, re, tomllib
+
+          cargo = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))
+          pkg = cargo["workspace"]["package"]
+          version = pkg["version"]
+          assert pkg.get("license") == "MIT", f"Expected MIT license, got {pkg.get('license')!r}"
+
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          assert f"## [{version}]" in changelog, f"CHANGELOG.md missing heading '## [{version}]'"
+
+          readme = pathlib.Path("README.md").read_text(encoding="utf-8")
+          expected_badge = f"version-{version}-"
+          assert expected_badge in readme, f"README.md version badge missing '{expected_badge}'"
+
+          for img in re.findall(r'(?:src|srcset)="(docs/[^"]+|assets/[^"]+|packaging/[^"]+)"', readme):
+              p = pathlib.Path(img)
+              assert p.is_file() and p.stat().st_size > 0, f"Missing README image: {img}"
+          for link in re.findall(r'\]\((docs/[^)]+|assets/[^)]+|packaging/[^)]+)\)', readme):
+              p = pathlib.Path(link)
+              assert p.exists(), f"Missing README link target: {link}"
+
+          print(f"OK: version={version}, license=MIT, CHANGELOG & README synced, all assets present.")
+          PY
+
+  shellcheck:
+    name: Shell Script Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run shellcheck on launcher & installer scripts
+        run: |
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends shellcheck
+          fi
+          shellcheck install-ubuntu.sh panda-deck.sh packaging/install-prebuilt.sh
+
+  docs:
+    name: Rustdoc
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dev packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libudev-dev libpulse-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcb1-dev libegl1-mesa-dev
+
+      - name: Set up Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo build
+        uses: swatinem/rust-cache@v2
+
+      - name: Build documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps --workspace --locked
+
+  test:
+    name: Build, Lint & Test (Linux x64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dev packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libudev-dev libpulse-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcb1-dev libegl1-mesa-dev
+
+      - name: Set up Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo build
+        uses: swatinem/rust-cache@v2
+
+      - name: Clippy check
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run unit & integration tests
+        run: cargo test --workspace --locked
+
+      - name: Run doctests
+        run: cargo test --doc --locked
+
+      - name: Build workspace binaries
+        run: cargo build --workspace --locked
+
+      - name: Smoke-test CLI commands
+        run: |
+          set -euo pipefail
+          bin="./target/debug/panda-deck"
+          ver="$(python3 -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text("utf-8"))["workspace"]["package"]["version"])')"
+          out_ver="$("${bin}" --version)"
+          test "${out_ver}" = "panda-deck ${ver}" || { echo "Unexpected --version: ${out_ver}" >&2; exit 1; }
+          "${bin}" --help >/dev/null
+          "${bin}" udev-rules | grep -q '0fd9'
+          "${bin}" udev-rules | grep -q 'uinput'
+          "${bin}" devices >/dev/null
+          echo "Linux CLI smoke-test OK (${out_ver})."

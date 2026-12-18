@@ -1,8 +1,11 @@
 [package]
 name = "panda-deck-core"
+description = "Profile engine, nested folders, Dial Stacks, Multi-Actions, and Elgato ProfilesV3 (.sdProfile) importer for Panda Deck"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [dependencies]
 panda-deck-hid = { workspace = true }

@@ -1,8 +1,11 @@
 [package]
 name = "panda-deck-hid"
+description = "Clean-room USB HID protocol driver, framebuffer renderer, and hardware simulator for Elgato Stream Deck + on Linux"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [dependencies]
 hidapi = { workspace = true }

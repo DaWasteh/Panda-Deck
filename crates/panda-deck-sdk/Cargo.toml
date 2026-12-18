@@ -1,8 +1,11 @@
 [package]
 name = "panda-deck-sdk"
+description = "Localhost Elgato Stream Deck SDK v2 WebSocket plugin host for Panda Deck"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [dependencies]
 panda-deck-hid = { workspace = true }

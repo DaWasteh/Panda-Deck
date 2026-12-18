@@ -1,0 +1,277 @@
+name: Release
+
+# Builds the native Linux x64 release binary & installer bundle,
+# smoke-tests the binary across major Linux distributions,
+# generates SHA256SUMS.txt, and publishes the GitHub Release.
+#
+# Trigger:
+#   - Push a tag `v<VERSION>` matching Cargo.toml `workspace.package.version` (publishes live)
+#   - Manual `workflow_dispatch` (defaults to draft release)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create as draft release (review & publish manually)"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  verify:
+    name: Verify Release Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check Cargo.toml, CHANGELOG, README & tag alignment
+        id: meta
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text("utf-8"))["workspace"]["package"]["version"])')"
+          expected_tag="v${version}"
+
+          python3 - "$version" <<'PY'
+          import pathlib, sys
+          ver = sys.argv[1]
+          changelog = pathlib.Path("CHANGELOG.md").read_text("utf-8")
+          if f"## [{ver}]" not in changelog:
+              raise SystemExit(f"CHANGELOG.md missing heading '## [{ver}]'")
+          readme = pathlib.Path("README.md").read_text("utf-8")
+          if f"version-{ver}-" not in readme:
+              raise SystemExit(f"README.md missing badge 'version-{ver}-'")
+          PY
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            actual_tag="${GITHUB_REF#refs/tags/}"
+            if [[ "${actual_tag}" != "${expected_tag}" ]]; then
+              echo "::error::Tag '${actual_tag}' does not match Cargo.toml version '${version}' (expected '${expected_tag}')."
+              exit 1
+            fi
+          fi
+
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${expected_tag}" >> "${GITHUB_OUTPUT}"
+          echo "Verified version=${version} tag=${expected_tag}"
+
+  build:
+    name: Build (Linux x64)
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dev packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libudev-dev libpulse-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcb1-dev libegl1-mesa-dev
+
+      - name: Set up Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Cargo build
+        uses: swatinem/rust-cache@v2
+        with:
+          key: release-x86_64-unknown-linux-gnu
+
+      - name: Build release binary
+        run: cargo build --release --locked -p panda-deck-app --target x86_64-unknown-linux-gnu
+
+      - name: Smoke-test & inspect Linux binary
+        run: |
+          set -euo pipefail
+          bin="target/x86_64-unknown-linux-gnu/release/panda-deck"
+          chmod +x "${bin}"
+          file "${bin}"
+          ls -lh "${bin}"
+          ldd "${bin}" || true
+          out_ver="$("${bin}" --version)"
+          test "${out_ver}" = "panda-deck ${{ needs.verify.outputs.version }}" || {
+            echo "Unexpected --version: ${out_ver}" >&2
+            exit 1
+          }
+          "${bin}" --help >/dev/null
+          "${bin}" udev-rules | grep -q '0fd9'
+          "${bin}" devices >/dev/null
+
+      - name: Stage Linux release archive
+        run: |
+          set -euo pipefail
+          ver="${{ needs.verify.outputs.version }}"
+          stage="stage/PandaDeck"
+          mkdir -p "${stage}"
+          cp "target/x86_64-unknown-linux-gnu/release/panda-deck" "${stage}/panda-deck"
+          chmod +x "${stage}/panda-deck"
+          cp "packaging/install-prebuilt.sh" "${stage}/install.sh"
+          chmod +x "${stage}/install.sh"
+          mkdir -p "${stage}/packaging"
+          cp -r "packaging/desktop" "packaging/icons" "packaging/systemd" "packaging/udev" "${stage}/packaging/"
+          cp "LICENSE" "${stage}/LICENSE"
+          cp "assets/fonts/LICENSE-DejaVu.txt" "${stage}/LICENSE-DejaVu.txt"
+          cp "CHANGELOG.md" "${stage}/CHANGELOG.md"
+          cat > "${stage}/README.txt" <<EOF
+          Panda Deck v${ver} (Linux x64)
+          ==============================
+
+          Quick Install (Ubuntu 24.04+ / Linux x64):
+            1. Extract this archive:
+                 tar -xzf PandaDeck-Linux-x64.tar.gz && cd PandaDeck
+            2. Install binary, desktop launcher, icons, udev rules & optional systemd user service:
+                 ./install.sh --install-udev --enable-service
+               (Or run ./panda-deck directly without installing.)
+            3. Unplug and replug your Elgato Stream Deck + (or run: sudo udevadm trigger).
+            4. Verify hardware & permissions:
+                 ~/.local/bin/panda-deck devices
+
+          Useful CLI flags:
+            panda-deck                  Launch GUI workbench (auto USB or Virtual Simulator)
+            panda-deck --virtual        Launch GUI in Virtual Stream Deck + Simulator
+            panda-deck --usb            Require physical Stream Deck + (0FD9:0084)
+            panda-deck --daemon         Run headless background daemon
+            panda-deck devices          Scan HID, USB hubs, PulseAudio, MPRIS2 & udev permissions
+            panda-deck import-profile <dir.sdProfile>
+            panda-deck udev-rules       Print udev rules to stdout
+
+          Runtime libraries:
+            - libpulse0 & libudev1 (installed by default on Ubuntu/Debian desktops)
+            - Wayland works out of the box; for pure X11 sessions install libxkbcommon-x11-0
+
+          Config directory: ~/.config/panda-deck/
+          Source & docs:    https://github.com/DaWasteh/Panda-Deck
+          License:          MIT (see LICENSE & LICENSE-DejaVu.txt)
+          EOF
+          tar -C stage -czf "PandaDeck-Linux-x64.tar.gz" PandaDeck
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: PandaDeck-Linux-x64.tar.gz
+          path: PandaDeck-Linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-linux-distros:
+    name: Verify Linux Binary (${{ matrix.name }})
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            install_deps: "apt-get update -qq && apt-get install -y -qq --no-install-recommends libpulse0 libudev1 >/dev/null"
+          - name: Debian stable
+            image: debian:stable-slim
+            install_deps: "apt-get update -qq && apt-get install -y -qq --no-install-recommends libpulse0 libudev1 >/dev/null"
+          - name: Fedora
+            image: fedora:latest
+            install_deps: "dnf install -y -q pulseaudio-libs systemd-libs >/dev/null"
+          - name: Arch Linux
+            image: archlinux:latest
+            install_deps: "pacman -Sy --noconfirm --needed libpulse >/dev/null"
+    steps:
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: PandaDeck-Linux-x64.tar.gz
+          path: artifacts
+
+      - name: Unpack Linux archive on runner
+        run: |
+          mkdir -p unpacked
+          tar -xzf artifacts/PandaDeck-Linux-x64.tar.gz -C unpacked
+
+      - name: Smoke-test Linux binary inside ${{ matrix.name }}
+        env:
+          EXPECTED_VERSION: ${{ needs.verify.outputs.version }}
+          INSTALL_DEPS: ${{ matrix.install_deps }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -e EXPECTED_VERSION \
+            -e INSTALL_DEPS \
+            -v "${GITHUB_WORKSPACE}/unpacked:/pd:ro" \
+            "${{ matrix.image }}" \
+            sh -eu -c '
+              sh -eu -c "$INSTALL_DEPS"
+              out_ver="$(/pd/PandaDeck/panda-deck --version)"
+              test "$out_ver" = "panda-deck $EXPECTED_VERSION" || { echo "Unexpected --version: $out_ver" >&2; exit 1; }
+              /pd/PandaDeck/panda-deck --help >/dev/null
+              /pd/PandaDeck/panda-deck udev-rules | grep -q "0fd9"
+              /pd/PandaDeck/panda-deck devices >/dev/null
+              echo "OK ($out_ver)"
+            '
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, build, verify-linux-distros]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate & verify SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          test -s PandaDeck-Linux-x64.tar.gz || { echo "Missing or empty asset: PandaDeck-Linux-x64.tar.gz" >&2; exit 1; }
+          sha256sum PandaDeck-Linux-x64.tar.gz > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.verify.outputs.tag }}
+          name: Panda Deck ${{ needs.verify.outputs.tag }}
+          draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft == true }}
+          prerelease: ${{ contains(needs.verify.outputs.version, '-') }}
+          make_latest: ${{ !contains(needs.verify.outputs.version, '-') }}
+          generate_release_notes: true
+          files: |
+            release-assets/PandaDeck-Linux-x64.tar.gz
+            release-assets/SHA256SUMS.txt
+          body: |
+            ## Panda Deck ${{ needs.verify.outputs.tag }}
+
+            Native open-source Linux/Ubuntu workbench and headless daemon for the **Elgato Stream Deck + (`VID 0x0FD9`, `PID 0x0084`)** — with full `800×100` Touch Strip, 4 rotary dials, Dial Stacks, Multi-Actions, Elgato `.sdProfile` import, OBS WebSocket v5, PipeWire/PulseAudio mixer & Soundboard, Spotify MPRIS2, Twitch Helix, Facecam Pro V4L2, and Stream Deck SDK v2 plugin host.
+
+            | Artifact | Verification / Install |
+            | --- | --- |
+            | `PandaDeck-Linux-x64.tar.gz` *(verified on Ubuntu 24.04, Debian stable, Fedora, Arch)* | `tar -xzf PandaDeck-Linux-x64.tar.gz && cd PandaDeck && ./install.sh --install-udev --enable-service` |
+            | `SHA256SUMS.txt` | `sha256sum -c SHA256SUMS.txt` |
+
+            > **Hardware permissions:** Pass `--install-udev` to `./install.sh` (or copy `packaging/udev/60-panda-deck.rules` to `/etc/udev/rules.d/` and run `sudo udevadm control --reload-rules && sudo udevadm trigger`), then replug your Stream Deck +.
+
+            See [CHANGELOG.md](https://github.com/DaWasteh/Panda-Deck/blob/main/CHANGELOG.md) for full details.

@@ -2,7 +2,6 @@
 target/
 dist/
 **/*.rs.bk
-Cargo.lock
 
 # Runtime & user config / logs
 *.log
@@ -13,3 +12,4 @@ scratch/
 *.png
 !packaging/icons/*.png
 !assets/**/*.png
+!docs/screenshots/*.png

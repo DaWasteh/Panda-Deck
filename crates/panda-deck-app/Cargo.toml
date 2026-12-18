@@ -1,8 +1,11 @@
 [package]
 name = "panda-deck-app"
+description = "Native Linux desktop workbench (egui/eframe) and headless daemon for Elgato Stream Deck +"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "panda-deck"

@@ -21,6 +21,10 @@ fn main() {
                 print_help();
                 return;
             }
+            "--version" | "-V" => {
+                println!("panda-deck {}", env!("CARGO_PKG_VERSION"));
+                return;
+            }
             "udev-rules" => {
                 print!("{UDEV_RULES_TEXT}");
                 return;
@@ -166,7 +170,8 @@ USAGE:\n\
   panda-deck --daemon         Run headless hardware service\n\
   panda-deck devices          Scan HID, USB hubs, PulseAudio, MPRIS2, and udev permissions\n\
   panda-deck import-profile <dir.sdProfile>  Import an Elgato ProfilesV3 profile\n\
-  panda-deck udev-rules       Print Ubuntu udev rules\n",
+  panda-deck udev-rules       Print Ubuntu udev rules\n\
+  panda-deck --version        Print version information\n",
         env!("CARGO_PKG_VERSION")
     );
 }

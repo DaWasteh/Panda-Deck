@@ -12,6 +12,8 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+authors = ["DaWasteh"]
+repository = "https://github.com/DaWasteh/Panda-Deck"
 
 [workspace.dependencies]
 panda-deck-hid = { path = "crates/panda-deck-hid" }

@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest a new hardware model, integration, or workflow improvement for Panda Deck
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: What problem does this solve or what capability would you like to see?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - USB HID Hardware / New Stream Deck Model
+        - Profiles, Folders, Dial Stacks & Elgato .sdProfile Import
+        - Audio / PipeWire / PulseAudio / Soundboard
+        - OBS Studio / Spotify MPRIS2 / Twitch / Discord
+        - V4L2 Camera Control (Facecam Pro)
+        - Stream Deck SDK v2 Plugin Host
+        - Desktop UI / Themes / Linux Packaging
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional Context (optional)
+      description: Hardware VID:PID details, protocol notes, mockups, or implementation ideas.

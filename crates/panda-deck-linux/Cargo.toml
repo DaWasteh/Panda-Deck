@@ -1,8 +1,11 @@
 [package]
 name = "panda-deck-linux"
+description = "Native Linux subsystems for Panda Deck: uinput hotkeys, PulseAudio/PipeWire mixer, Symphonia soundboard, OBS WS v5, MPRIS2, Twitch Helix, and V4L2 camera control"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [dependencies]
 panda-deck-hid = { workspace = true }

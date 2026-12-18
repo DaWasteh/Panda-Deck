@@ -690,7 +690,7 @@ pub fn action_library_catalog() -> Vec<ActionTemplate> {
         ActionTemplate {
             category: ActionCategory::Soundboard,
             name: "Play Audio".into(),
-            description: "Play audio file or built-in synth sound via rodio".into(),
+            description: "Play audio file or built-in synth sound via Symphonia & PulseAudio".into(),
             icon: KeyIconKind::Soundboard,
             accent: [255, 190, 60],
             supports_key: true,

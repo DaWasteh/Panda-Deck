@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a bug, crash, hardware issue, or UI glitch in Panda Deck
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: distro
+    attributes:
+      label: Linux Distribution & Session
+      options:
+        - Ubuntu 24.04+ (Wayland)
+        - Ubuntu 24.04+ (X11)
+        - Debian (Wayland / X11)
+        - Fedora (Wayland / X11)
+        - Arch Linux (Wayland / X11)
+        - WSL2 / WSLg (Ubuntu)
+        - Other Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Panda Deck Version
+      placeholder: e.g. v0.1.0 (prebuilt release or git commit SHA)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly. Output of `panda-deck devices` and screenshots are very helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Launch `panda-deck` (or `panda-deck --daemon`)
+        2. Press key / rotate dial / import `.sdProfile`
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware & Audio Setup (optional)
+      placeholder: e.g. Stream Deck + (0FD9:0084), Facecam Pro (0FD9:0079), PipeWire vs PulseAudio, OBS version

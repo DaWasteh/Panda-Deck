@@ -42,7 +42,9 @@ if [[ -f "$ROOT_DIR/packaging/icons/panda-deck.png" ]]; then
   cp "$ROOT_DIR/packaging/icons/panda-deck.png" "$INSTALL_PNG_DIR/panda-deck.png"
 fi
 sed "s|%h|${HOME}|g" "$ROOT_DIR/packaging/desktop/panda-deck.desktop" > "$INSTALL_APP_DIR/panda-deck.desktop"
-command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$INSTALL_APP_DIR" || true
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database "$INSTALL_APP_DIR" || true
+fi
 
 echo "[3/4] Installing systemd --user daemon unit..."
 mkdir -p "$SYSTEMD_USER_DIR"
