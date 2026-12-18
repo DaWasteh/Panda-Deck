@@ -1,0 +1,15 @@
+[package]
+name = "panda-deck-hid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hidapi = { workspace = true }
+image = { workspace = true }
+ab_glyph = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.14"

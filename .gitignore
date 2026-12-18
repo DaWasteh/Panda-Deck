@@ -1,0 +1,15 @@
+# Build & distribution artifacts
+target/
+dist/
+**/*.rs.bk
+Cargo.lock
+
+# Runtime & user config / logs
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+scratch/
+*.png
+!packaging/icons/*.png
+!assets/**/*.png
