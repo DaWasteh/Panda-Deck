@@ -55,10 +55,10 @@ pub fn render_left_action_library(
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(search_query)
-                .desired_width(ui.available_width() - 32.0)
+                .desired_width(185.0)
                 .hint_text("Search actions..."),
         );
-        if ui.button("✕").on_hover_text("Clear search").clicked() {
+        if ui.button("X").on_hover_text("Clear search").clicked() {
             search_query.clear();
         }
     });
@@ -67,7 +67,7 @@ pub fn render_left_action_library(
         .map(|c| c.label())
         .unwrap_or("All Categories");
     egui::ComboBox::from_id_salt("lib_cat_combo")
-        .width(ui.available_width())
+        .width(220.0)
         .selected_text(selected_cat_label)
         .show_ui(ui, |ui| {
             ui.selectable_value(cat_filter, None, "All Categories");
@@ -112,7 +112,12 @@ pub fn render_left_action_library(
                             );
                             let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
                             ui.painter().circle_filled(dot.center(), 4.5, col);
-                            ui.label(egui::RichText::new(&tmpl.name).strong().size(13.0));
+                            ui.label(
+                                egui::RichText::new(&tmpl.name)
+                                    .strong()
+                                    .size(13.0)
+                                    .color(pal.text_primary),
+                            );
                         });
                         ui.label(
                             egui::RichText::new(&tmpl.description)
@@ -442,7 +447,7 @@ fn render_key_inspector(
         if ui.button("▶ Test Slot").clicked() {
             rt.inject_virtual_or_sim_event(panda_deck_hid::HardwareEvent::KeyDown(key_idx as u8));
         }
-        if ui.button("🗑 Remove").clicked() {
+        if ui.button("Remove").clicked() {
             let nav = &mut rt.navigator;
             if let Some(p) = rt.config.active_profile_mut() {
                 if let Some(pg) = nav.current_page_mut(p) {
@@ -662,7 +667,7 @@ fn render_audio_target_editor(
 ) {
     ui.label("Audio Target:");
     egui::ComboBox::from_id_salt("pulse_target_combo")
-        .width(ui.available_width())
+        .width(250.0)
         .selected_text(target.label())
         .show_ui(ui, |ui| {
             if ui

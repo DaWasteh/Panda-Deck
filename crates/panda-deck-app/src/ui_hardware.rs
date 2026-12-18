@@ -88,7 +88,8 @@ pub fn render_hardware_center_panel(
             .corner_radius(CornerRadius::same(16))
             .inner_margin(Margin::symmetric(18, 14))
             .show(ui, |ui| {
-                ui.set_max_width(660.0);
+                ui.set_min_width(590.0);
+                ui.set_max_width(640.0);
 
                 // Top status strip inside chassis
                 ui.horizontal(|ui| {
@@ -101,10 +102,10 @@ pub fn render_hardware_center_panel(
                     ui.label(
                         egui::RichText::new(breadcrumb)
                             .strong()
-                            .size(14.0)
+                            .size(13.5)
                             .color(bc_fg),
                     );
-                    if !rt.navigator.folder_stack.is_empty() && ui.button("⬅ Parent Folder").clicked() {
+                    if !rt.navigator.folder_stack.is_empty() && ui.button("◀ Parent Folder").clicked() {
                         rt.inject_virtual_or_sim_event(HardwareEvent::KeyDown(0));
                     }
 
@@ -446,11 +447,11 @@ fn render_key_context_menu(
     copied_key_json: &mut Option<String>,
     pending_ev: &mut Option<HardwareEvent>,
 ) {
-    if ui.button("▶ Trigger Key Action").clicked() {
+    if ui.button("Trigger Key Action").clicked() {
         *pending_ev = Some(HardwareEvent::KeyDown(key_idx as u8));
         ui.close_menu();
     }
-    if ui.button("📋 Copy Slot").clicked() {
+    if ui.button("Copy Slot").clicked() {
         if let Some(p) = rt.config.active_profile() {
             if let Some(Some(slot)) = rt.navigator.current_page(p).and_then(|pg| pg.keys.get(key_idx)) {
                 if let Ok(json) = serde_json::to_string(slot) {
@@ -461,7 +462,7 @@ fn render_key_context_menu(
         ui.close_menu();
     }
     if let Some(ref json) = copied_key_json {
-        if ui.button("📥 Paste Slot").clicked() {
+        if ui.button("Paste Slot").clicked() {
             if let Ok(mut pasted) = serde_json::from_str::<panda_deck_core::KeySlot>(json) {
                 pasted.id = uuid::Uuid::new_v4();
                 let nav = &mut rt.navigator;
@@ -476,7 +477,7 @@ fn render_key_context_menu(
             ui.close_menu();
         }
     }
-    if ui.button("🗑 Clear Slot").clicked() {
+    if ui.button("Clear Slot").clicked() {
         let nav = &mut rt.navigator;
         if let Some(p) = rt.config.active_profile_mut() {
             if let Some(pg) = nav.current_page_mut(p) {

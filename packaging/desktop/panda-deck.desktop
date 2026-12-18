@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Panda Deck
+Comment=Native Linux Stream Deck + Workbench & Hardware Controller
+Exec=%h/.local/bin/panda-deck
+Icon=panda-deck
+Terminal=false
+Categories=Utility;AudioVideo;
+StartupNotify=true
+Keywords=Elgato;StreamDeck;Streaming;OBS;Audio;

@@ -267,11 +267,12 @@ impl eframe::App for PandaDeckEframeApp {
                 render_bottom_drawer(ui, &pal, &mut self.rt, &mut self.bottom_tab, &mut self.file_picker);
             });
 
-        // Left Action Library
+        // Left Action Library (bounded max width so center hardware chassis is never squeezed)
         egui::SidePanel::left("left_library")
             .resizable(true)
-            .default_width(250.0)
-            .min_width(210.0)
+            .default_width(255.0)
+            .min_width(225.0)
+            .max_width(300.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
@@ -279,6 +280,7 @@ impl eframe::App for PandaDeckEframeApp {
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
+                ui.set_max_width(280.0);
                 render_left_action_library(
                     ui,
                     &pal,
@@ -292,8 +294,9 @@ impl eframe::App for PandaDeckEframeApp {
         // Right Slot Property Inspector
         egui::SidePanel::right("right_inspector")
             .resizable(true)
-            .default_width(305.0)
-            .min_width(250.0)
+            .default_width(300.0)
+            .min_width(265.0)
+            .max_width(340.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_panel)
@@ -301,6 +304,7 @@ impl eframe::App for PandaDeckEframeApp {
                     .stroke(egui::Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
+                ui.set_max_width(320.0);
                 render_right_inspector(ui, &pal, &mut self.rt, self.selected, &mut self.file_picker);
             });
 
@@ -348,6 +352,7 @@ impl eframe::App for PandaDeckEframeApp {
 
 impl PandaDeckEframeApp {
     fn render_top_toolbar(&mut self, ui: &mut egui::Ui, pal: &PandaPalette) {
+        // Row 1: Brand, Hardware, Profile, Global Controls (never collides with page tabs)
         ui.horizontal(|ui| {
             ui.label(
                 egui::RichText::new("Panda Deck")
@@ -377,6 +382,7 @@ impl PandaDeckEframeApp {
                 HardwareConnectionMode::PhysicalUsbOnly => "Hardware: Physical USB",
             };
             egui::ComboBox::from_id_salt("hw_mode_combo")
+                .width(170.0)
                 .selected_text(mode_lbl)
                 .show_ui(ui, |ui| {
                     if ui
@@ -419,6 +425,7 @@ impl PandaDeckEframeApp {
                 .unwrap_or_else(|| "Profile".to_string());
             let mut switch_to = None;
             egui::ComboBox::from_id_salt("profile_combo")
+                .width(210.0)
                 .selected_text(format!("Profile: {active_name}"))
                 .show_ui(ui, |ui| {
                     for p in &self.rt.config.profiles {
@@ -444,30 +451,6 @@ impl PandaDeckEframeApp {
                 self.file_picker.open = true;
                 self.file_picker.target = FilePickerTarget::ImportElgatoProfile;
                 self.file_picker.filter_ext = None;
-            }
-
-            ui.separator();
-
-            // Page switcher tabs
-            if let Some(profile) = self.rt.config.active_profile().cloned() {
-                for (i, pg) in profile.root_pages.iter().enumerate() {
-                    let is_curr =
-                        self.rt.navigator.folder_stack.is_empty() && self.rt.navigator.active_page_index == i;
-                    if ui.selectable_label(is_curr, format!("{}: {}", i + 1, pg.name)).clicked() {
-                        self.rt.navigator.select_page(&profile, i);
-                        self.rt.push_hardware_render();
-                    }
-                }
-                if ui.small_button("+ Page").clicked() {
-                    if let Some(p) = self.rt.config.active_profile_mut() {
-                        let next_n = p.root_pages.len() + 1;
-                        p.root_pages.push(Page::new(format!("Page {next_n}")));
-                        let cloned = p.clone();
-                        self.rt.navigator.select_page(&cloned, next_n - 1);
-                        self.rt.push_hardware_render();
-                        self.rt.save_config_now();
-                    }
-                }
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -499,7 +482,52 @@ impl PandaDeckEframeApp {
                         let _ = self.rt.driver.set_brightness(b);
                         self.rt.save_config_now();
                     }
+                    ui.label(egui::RichText::new("Brightness:").size(12.0).color(pal.text_muted));
                 }
+            });
+        });
+
+        ui.add_space(4.0);
+
+        // Row 2: Page Switcher Tabs & Live Subsystem Pills
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("Pages:").size(12.5).strong().color(pal.text_muted));
+            if let Some(profile) = self.rt.config.active_profile().cloned() {
+                for (i, pg) in profile.root_pages.iter().enumerate() {
+                    let is_curr =
+                        self.rt.navigator.folder_stack.is_empty() && self.rt.navigator.active_page_index == i;
+                    if ui.selectable_label(is_curr, format!("{}: {}", i + 1, pg.name)).clicked() {
+                        self.rt.navigator.select_page(&profile, i);
+                        self.rt.push_hardware_render();
+                    }
+                }
+                if ui.small_button("+ Page").clicked() {
+                    if let Some(p) = self.rt.config.active_profile_mut() {
+                        let next_n = p.root_pages.len() + 1;
+                        p.root_pages.push(Page::new(format!("Page {next_n}")));
+                        let cloned = p.clone();
+                        self.rt.navigator.select_page(&cloned, next_n - 1);
+                        self.rt.push_hardware_render();
+                        self.rt.save_config_now();
+                    }
+                }
+            }
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let pulse_ok = self.rt.pulse_snapshot.connected;
+                status_pill(
+                    ui,
+                    if pulse_ok { "PulseAudio Live" } else { "PulseAudio Offline" },
+                    if pulse_ok { pal.ok } else { pal.border },
+                    if pulse_ok { egui::Color32::WHITE } else { pal.text_primary },
+                );
+                let obs_ok = self.rt.navigator.overlay.obs.connected;
+                status_pill(
+                    ui,
+                    if obs_ok { "OBS Connected" } else { "OBS Standby" },
+                    if obs_ok { pal.ok } else { pal.bg_card },
+                    if obs_ok { egui::Color32::WHITE } else { pal.text_muted },
+                );
             });
         });
     }
@@ -613,7 +641,7 @@ impl PandaDeckEframeApp {
             .default_size([560.0, 400.0])
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    if ui.button("⬆ Up").clicked() {
+                    if ui.button("Up").clicked() {
                         if let Some(parent) = self.file_picker.current_dir.parent() {
                             self.file_picker.current_dir = parent.to_path_buf();
                         }
@@ -627,7 +655,7 @@ impl PandaDeckEframeApp {
 
                 if self.file_picker.target == FilePickerTarget::ImportElgatoProfile
                     && self.file_picker.current_dir.join("manifest.json").is_file()
-                    && ui.button("✔ Import This .sdProfile Folder").clicked()
+                    && ui.button("Import This .sdProfile Folder").clicked()
                 {
                     chosen = Some(self.file_picker.current_dir.clone());
                 }
@@ -648,7 +676,7 @@ impl PandaDeckEframeApp {
                             }
                             if path.is_dir() {
                                 ui.horizontal(|ui| {
-                                    if ui.button(format!("📁 {name}")).clicked() {
+                                    if ui.button(format!("[DIR] {name}")).clicked() {
                                         self.file_picker.current_dir = path.clone();
                                     }
                                     if self.file_picker.target == FilePickerTarget::ImportElgatoProfile
@@ -665,7 +693,7 @@ impl PandaDeckEframeApp {
                                     || lower.ends_with(".ogg")
                                     || lower.ends_with(".flac")
                                 {
-                                    if ui.button(format!("🔊 {name}")).clicked() {
+                                    if ui.button(format!("[AUDIO] {name}")).clicked() {
                                         chosen = Some(path);
                                     }
                                 } else {

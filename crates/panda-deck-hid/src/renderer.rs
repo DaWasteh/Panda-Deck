@@ -323,21 +323,21 @@ impl HardwareRenderer {
         draw_vector_icon(
             &mut img,
             spec.icon,
-            24,
-            24,
-            10,
+            20,
+            22,
+            8,
             Rgba([accent[0], accent[1], accent[2], 255]),
         );
 
         // Title next to icon
-        let title_trunc = truncate_chars(&spec.title, 14);
+        let title_trunc = truncate_chars(&spec.title, 13);
         draw_text_left(
             &mut img,
             &self.font_bold,
             14.5,
             &title_trunc,
             40.0,
-            16.0,
+            15.0,
             Rgba([238, 242, 248, 255]),
         );
 

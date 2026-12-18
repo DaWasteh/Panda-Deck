@@ -115,11 +115,16 @@ pub fn apply_panda_theme(ctx: &egui::Context, dark: bool) -> PandaPalette {
     vis.widgets.active.bg_fill = pal.accent;
     vis.widgets.active.weak_bg_fill = pal.accent;
     vis.widgets.active.bg_stroke = Stroke::new(1.5_f32, pal.accent);
-    vis.widgets.active.fg_stroke = Stroke::new(1.5_f32, pal.accent_fg);
+    // NOTE: egui uses `widgets.active.fg_stroke` for `RichText::strong()` text! Keep it `text_primary`.
+    vis.widgets.active.fg_stroke = Stroke::new(1.5_f32, pal.text_primary);
     vis.widgets.active.corner_radius = CornerRadius::same(6);
 
-    vis.selection.bg_fill = pal.accent;
-    vis.selection.stroke = Stroke::new(1.0_f32, pal.accent_fg);
+    vis.selection.bg_fill = if dark {
+        Color32::from_rgb(36, 98, 168)
+    } else {
+        Color32::from_rgb(206, 228, 252)
+    };
+    vis.selection.stroke = Stroke::new(1.0_f32, pal.text_primary);
 
     style.visuals = vis;
     ctx.set_style(style);
